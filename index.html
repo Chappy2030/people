@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-9m0uBQiBGVFHEi19jXux4yH8DaQyMqQNt2ZuJVEFZr8=' 'sha256-pZuL8+GSz7lr05DzjoKG1m23QwyYEuVbC5IPNbBsWf4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://ylmqvrefuphrbldrslvi.supabase.co wss://ylmqvrefuphrbldrslvi.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>People</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script data-k>if(window.top!==window.self)document.documentElement.style.display='none';</script>
+<meta name="claude:search" content="A private address book for keeping people's phone numbers, emails, addresses, birthdays and notes. Search by name, jump with A to Z tabs, star favourites, and add, edit or delete contacts. Looks like a desk address book with letter tabs down the side. Also called a contact list, phone book or Rolodex.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  calm, personal, quick to use
+   IDEA   a desk address book: a coloured cover, letter tabs down the edge, one card per person
+   PICTURE the open book itself: the list of cards with the A–Z tab rail
+   COLOUR and TYPE deep ink-blue cover, white pages, a marigold tab for the current letter; Sora titles, Figtree text
+   LAYOUT list left, open card right; on a phone the card opens over the list */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f8,#0d1418);--page:light-dark(#fff,#16212a);--ink:light-dark(#122029,#e8eef2);--soft:light-dark(#5b6b76,#9aabb6);--line:light-dark(#e2e7eb,#26343f);--cover:light-dark(#163d57,#0f2c40);--tab:#f2b630;--hi:light-dark(#eaf2f8,#1d2f3d);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Sora,system-ui,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--tab);outline-offset:2px}
+.top{background:var(--cover);color:#fff;padding:18px max(4vw,16px) 22px}
+.top .in{max-width:1240px;margin:0 auto;display:flex;gap:12px 20px;align-items:center;flex-wrap:wrap}
+.top h1{font-size:clamp(28px,4vw,40px);margin-right:auto}
+.top small{display:block;font:500 14px Figtree,sans-serif;opacity:.8;margin-top:4px}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--tab);color:#1d1600;font-weight:600}
+.ghost{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:transparent}
+.wrap{max-width:1240px;margin:0 auto;padding:18px max(4vw,16px) 40px;display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px;align-items:start}
+.book{background:var(--page);border-radius:16px;box-shadow:0 1px 2px #0002,0 8px 24px #0001;display:grid;grid-template-columns:minmax(0,1fr) 34px;overflow:hidden;height:calc(100dvh - 140px);min-height:420px}
+.listcol{display:flex;flex-direction:column;overflow:hidden}
+.search{padding:12px;border-bottom:1px solid var(--line);display:flex;gap:8px}
+.search input{flex:1;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg)}
+.chips{display:flex;gap:6px;padding:8px 12px 0}
+.chip{min-height:34px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:none;font-size:14px}
+.chip[aria-pressed=true]{background:var(--cover);color:#fff;border-color:var(--cover)}
+.list{overflow-y:auto;flex:1;padding:4px 0 12px}
+.letter{position:sticky;top:0;background:var(--page);font:700 13px Sora,sans-serif;color:var(--soft);padding:10px 16px 4px;z-index:1}
+.row{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:9px 16px;min-height:56px}
+.row:hover{background:var(--hi)}.row[aria-current=true]{background:var(--hi);box-shadow:inset 4px 0 var(--tab)}
+.av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 15px Sora,sans-serif}
+.row b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row span span{display:block;font-size:14px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.star{color:var(--tab);margin-left:auto;flex:none}
+.rail{background:var(--cover);display:flex;flex-direction:column;justify-content:space-between;padding:6px 0}
+.rail button{border:0;background:none;color:#ffffffaa;font:600 11px Sora,sans-serif;padding:0;flex:1;min-height:14px}
+.rail button.has{color:#fff}.rail button.on{background:var(--tab);color:#1d1600}
+.card{background:var(--page);border-radius:16px;box-shadow:0 1px 2px #0002,0 8px 24px #0001;padding:clamp(18px,3vw,32px)}
+.empty{text-align:center;color:var(--soft);padding:48px 16px}
+.empty h2{color:var(--ink);font-size:28px;margin-bottom:8px}
+.head{display:flex;gap:18px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
+.head .av{width:72px;height:72px;font-size:26px}
+.head h2{font-size:clamp(28px,3.4vw,40px)}
+.head p{margin:4px 0 0;color:var(--soft)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+dl{margin:0;display:grid;grid-template-columns:120px minmax(0,1fr);gap:0}
+dt,dd{padding:12px 0;border-top:1px solid var(--line);margin:0}
+dt{color:var(--soft);font-size:14px;padding-top:14px}
+dd{display:flex;gap:10px;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere;white-space:pre-wrap}
+dd a{color:inherit;font-weight:600}
+.copy{min-height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:none;font-size:13px}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
+label.full{grid-column:1/-1}
+form input,form textarea{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);color:var(--ink)}
+textarea{min-height:96px;resize:vertical}
+.formacts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.danger{color:var(--bad);border-color:currentColor}
+.note{font-size:13px;color:var(--soft);margin:10px 0 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#122029;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px #0004;z-index:9}
+.toast button{min-height:36px;border:0;border-radius:8px;background:var(--tab);color:#1d1600;font-weight:600;padding:0 12px}
+.back{display:none}
+.gate{position:fixed;inset:0;background:var(--cover);display:grid;place-items:center;padding:16px;z-index:8}
+.gate form{grid-template-columns:minmax(0,1fr);width:min(400px,100%);background:var(--page);border-radius:16px;padding:28px}
+.gate h2{font-size:32px}.gate p{margin:0;color:var(--soft)}.gate p.err{color:var(--bad)}
+.top .ghost{border-color:#ffffff55;color:#fff}
+@media(max-width:720px){.wrap{grid-template-columns:minmax(0,1fr)}.book{height:calc(100dvh - 130px)}.wrap.open .book{display:none}.wrap:not(.open) .card{display:none}.back{display:inline-flex;align-items:center}dl{grid-template-columns:minmax(0,1fr)}dt{border-top:1px solid var(--line);padding-bottom:0}dd{border-top:0;padding-top:2px}form{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.card{animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in"><h1>Contacts<small id="sub">Loading your address book…</small></h1><button class="btn" id="addBtn">+ New contact</button><button class="ghost" id="outBtn">Sign out</button></div></header>
+<div class="gate" id="gate"><form id="gForm" novalidate>
+  <h2>People</h2><p id="gMsg" role="alert">Sign in with your Money Thing account.</p>
+  <label id="lUser">Email<input id="gUser" type="email" autocomplete="username"></label>
+  <label id="lPass">Password<input id="gPass" type="password" autocomplete="current-password"></label>
+  <label id="lCode" hidden>6-digit code from your authenticator app<input id="gCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
+  <button class="btn" id="gBtn">Sign in</button>
+  <p>No account? Make one at <a href="https://money.chappy.fish/">money.chappy.fish</a>.</p>
+</form></div>
+<main class="wrap" id="wrap">
+  <section class="book" aria-label="Contact list">
+    <div class="listcol">
+      <div class="search"><input id="q" type="search" placeholder="Search name, phone, email, notes" aria-label="Search contacts" autocomplete="off"></div>
+      <div class="chips"><button class="chip" id="allChip" aria-pressed="true">All</button><button class="chip" id="favChip" aria-pressed="false">★ Favourites</button></div>
+      <div class="list" id="list"></div>
+    </div>
+    <nav class="rail" id="rail" aria-label="Jump to letter"></nav>
+  </section>
+  <section class="card" id="card" aria-live="polite"></section>
+</main>
+<script data-k type="application/json" id="cfg">{"url":"https://ylmqvrefuphrbldrslvi.supabase.co","key":"sb_publishable_1vrWWfnBt5fKZrKxgurGUQ_jmiFSnhI"}</script>
+<script src="vendor/supabase-2.119.2.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ"></script>
+<script data-k>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FIELDS=[['first','First name'],['last','Last name'],['phone','Phone'],['email','Email'],['company','Company'],['birthday','Birthday'],['address','Address',1],['notes','Notes',1]];
+const COLORS=['#1f6f8b','#b4532a','#6a4c93','#2a7d4f','#c0392b','#8a6d1d','#3b5bdb','#a61e4d'];
+const LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ#'.split('');
+let people=[],sel=null,mode='view',q='',fav=false,store=null,toastT=0;
+
+const full=p=>[p.first,p.last].filter(Boolean).join(' ')||p.company||p.phone||p.email||'No name';
+const sortKey=p=>(p.last||p.first||p.company||'').trim().toLowerCase();
+const letterOf=p=>{const c=sortKey(p).charAt(0).toUpperCase();return /[A-Z]/.test(c)?c:'#'};
+const initials=p=>((p.first||'').charAt(0)+(p.last||'').charAt(0)||full(p).charAt(0)).toUpperCase();
+const color=p=>COLORS[[...(p.id||'')].reduce((a,c)=>a+c.charCodeAt(0),0)%COLORS.length];
+const av=p=>`<span class="av" style="background:${color(p)}" aria-hidden="true">${esc(initials(p))}</span>`;
+const sorted=()=>[...people].sort((a,b)=>sortKey(a).localeCompare(sortKey(b))||full(a).localeCompare(full(b)));
+const match=p=>(!fav||p.fav)&&(!q||FIELDS.some(([k])=>String(p[k]||'').toLowerCase().includes(q))||String(p.phone||'').replace(/\D/g,'').includes(q.replace(/\D/g,'')||'\u0000'));
+const bday=s=>{const d=new Date(s+'T00:00');return isNaN(d)?s:d.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})};
+
+function renderList(){
+  const rows=sorted().filter(match);let html='',last='';const has=new Set();
+  for(const p of rows){const L=letterOf(p);has.add(L);if(L!==last){html+=`<div class="letter" id="L-${L==='#'?'num':L}">${L}</div>`;last=L}
+    html+=`<button class="row" data-id="${esc(p.id)}" aria-current="${p.id===sel}">${av(p)}<span><b>${esc(full(p))}</b><span>${esc(p.phone||p.email||p.company||'')}</span></span>${p.fav?'<span class="star" aria-label="Favourite">★</span>':''}</button>`}
+  $('list').innerHTML=html||`<p class="empty">${people.length?'No contacts match.':'No contacts yet.'}</p>`;
+  $('rail').innerHTML=LETTERS.map(L=>`<button data-l="${L}" class="${has.has(L)?'has':''}" aria-label="Jump to ${L==='#'?'numbers and symbols':L}">${L}</button>`).join('');
+  $('sub').textContent=`${people.length} ${people.length===1?'person':'people'}${store&&store.local?' · saved on this device only':''}`;
+}
+function renderCard(){
+  const p=people.find(x=>x.id===sel),c=$('card');
+  $('wrap').classList.toggle('open',mode==='edit'||!!p);
+  if(mode==='edit'){const e=p||{};
+    c.innerHTML=`<div class="head"><button class="ghost back" id="backBtn">← Back</button><h2>${p?'Edit contact':'New contact'}</h2></div>
+      <form id="form">${FIELDS.map(([k,l,w])=>`<label class="${w?'full':''}">${l}${w?`<textarea name="${k}">${esc(e[k])}</textarea>`:`<input name="${k}" value="${esc(e[k])}" type="${k==='email'?'email':k==='phone'?'tel':k==='birthday'?'date':'text'}" ${k==='first'?'autofocus':''}>`}</label>`).join('')}
+      <label class="full" style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" name="fav" ${e.fav?'checked':''} style="min-height:0;width:20px;height:20px"> Favourite</label>
+      <div class="formacts"><button class="btn" type="submit">Save</button><button class="ghost" type="button" id="cancelBtn">Cancel</button></div></form>`;
+    c.querySelector('[name=first]').focus();return}
+  if(!p){c.innerHTML=people.length?`<div class="empty"><h2>Pick someone</h2>Choose a name on the left, or add someone new.</div>`:`<div class="empty"><h2>Your address book is empty</h2><p>Add the first person you want to keep in touch with.</p><button class="btn" id="firstBtn">+ Add a contact</button></div>`;return}
+  const line=(k,l,v)=>v?`<dt>${l}</dt><dd>${v}</dd>`:'';
+  const cp=(k)=>`<button class="copy" data-copy="${esc(p[k])}">Copy</button>`;
+  c.innerHTML=`<div class="head"><button class="ghost back" id="backBtn">← All contacts</button>${av(p)}<div><h2>${esc(full(p))}</h2>${p.company&&full(p)!==p.company?`<p>${esc(p.company)}</p>`:''}</div>
+    <div class="acts"><button class="ghost" id="favBtn" aria-pressed="${!!p.fav}">${p.fav?'★ Favourite':'☆ Favourite'}</button><button class="ghost" id="editBtn">Edit</button><button class="ghost danger" id="delBtn">Delete</button></div></div>
+    <dl>${line('phone','Phone',p.phone&&`<a href="tel:${esc(p.phone.replace(/[^\d+]/g,''))}">${esc(p.phone)}</a>${cp('phone')}`)}
+    ${line('email','Email',p.email&&`<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>${cp('email')}`)}
+    ${line('birthday','Birthday',p.birthday&&esc(bday(p.birthday)))}
+    ${line('address','Address',p.address&&`<span>${esc(p.address)}</span>${cp('address')}`)}
+    ${line('notes','Notes',p.notes&&esc(p.notes))}</dl>
+    <p class="note">Added ${esc(new Date(p.created||Date.now()).toLocaleDateString())}${p.updated&&p.updated!==p.created?` · changed ${esc(new Date(p.updated).toLocaleDateString())}`:''}</p>`;
+}
+const render=()=>{renderList();renderCard()};
+function toast(msg,undo){clearTimeout(toastT);document.querySelector('.toast')?.remove();const t=document.createElement('div');t.className='toast';t.innerHTML=`<span></span>${undo?'<button>Undo</button>':''}`;t.firstChild.textContent=msg;if(undo)t.querySelector('button').onclick=()=>{t.remove();undo()};document.body.appendChild(t);toastT=setTimeout(()=>t.remove(),5000)}
+
+/* storage: one private row per contact in Supabase table public.contacts (same project and login as Money Thing) */
+let sb=null,uid=null;
+const fail=e=>{console.error(e);toast('Could not save. Check your connection and try again.');pull().catch(()=>{})};
+const done=({error})=>{if(error)fail(error)};
+const cloud={
+  save(p){people=people.filter(x=>x.id!==p.id).concat(p);render();sb.from('contacts').upsert({user_id:uid,id:p.id,data:p,updated_at:new Date().toISOString()}).then(done,fail)},
+  del(id){people=people.filter(x=>x.id!==id);render();sb.from('contacts').delete().eq('id',id).then(done,fail)}};
+async function pull(){const{data,error}=await sb.from('contacts').select('data');if(error)throw error;people=data.map(r=>r.data);store=cloud;render()}
+const gmsg=(t,bad)=>{$('gMsg').textContent=t;$('gMsg').className=bad?'err':''};
+function gate(step,msg,bad){$('gate').hidden=!step;if(!step)return;$('lUser').hidden=$('lPass').hidden=step!=='signin';$('lCode').hidden=step!=='mfa';$('gBtn').textContent=step==='mfa'?'Verify':'Sign in';gate.step=step;gmsg(msg||(step==='mfa'?'Enter the 6-digit code from your authenticator app.':'Sign in with your Money Thing account.'),bad);(step==='mfa'?$('gCode'):$('gUser')).focus()}
+const why=e=>{const c=(e&&e.code)||'';if(c==='invalid_credentials')return'That email or password is wrong.';if(c==='email_not_confirmed')return'Confirm your email first, using the link we sent.';if(e&&e.status===429)return'Too many tries. Wait a few minutes.';if(/mfa|totp|code/.test(c))return'That code did not work. Use the newest one.';return'Something went wrong. Check your connection and try again.'};
+async function enter(session){
+  uid=session.user.id;
+  const{data:a}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if(a&&a.nextLevel==='aal2'&&a.currentLevel!=='aal2')return gate('mfa');
+  try{await pull();gate(null)}catch(e){gate('signin',why(e),true)}
+}
+$('gForm').addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();const b=$('gBtn');if(b.disabled)return;b.disabled=true;
+  try{
+    if(gate.step==='mfa'){const code=$('gCode').value.replace(/\s/g,'');if(!/^\d{6}$/.test(code))return gmsg('Enter the 6 digits from your app.',true);
+      const{data:f}=await sb.auth.mfa.listFactors();const fac=f&&f.totp&&f.totp[0];const{error}=await sb.auth.mfa.challengeAndVerify({factorId:fac&&fac.id,code});if(error)throw error;$('gCode').value='';await pull();gate(null)}
+    else{const email=$('gUser').value.trim(),password=$('gPass').value;if(!email||!password)return gmsg('Enter your email and password.',true);
+      gmsg('One moment…');const{data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;$('gPass').value='';await enter(data.session)}
+  }catch(err){gmsg(why(err),true)}finally{b.disabled=false}
+});
+function lockOut(){uid=null;store=null;people=[];sel=null;mode='view';render();gate('signin')}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&store)pull().catch(()=>{})});
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.id){sel=b.dataset.id;mode='view';render();return}
+  if(b.dataset.l){const el=$('L-'+(b.dataset.l==='#'?'num':b.dataset.l));if(el)el.scrollIntoView({block:'start'});document.querySelectorAll('.rail .on').forEach(x=>x.classList.remove('on'));b.classList.add('on');return}
+  if(b.dataset.copy!=null){navigator.clipboard?.writeText(b.dataset.copy).then(()=>toast('Copied'),()=>toast('Copy was blocked. Select the text instead.'));return}
+  switch(b.id){
+    case 'addBtn':case 'firstBtn':if(!store)return toast('Still loading your contacts…');sel=null;mode='edit';render();break;
+    case 'outBtn':sb.auth.signOut().finally(lockOut);break;
+    case 'editBtn':mode='edit';renderCard();break;
+    case 'cancelBtn':mode='view';render();break;
+    case 'backBtn':if(mode==='edit'&&sel){mode='view';renderCard()}else{sel=null;mode='view';render()}break;
+    case 'favBtn':{const p=people.find(x=>x.id===sel);store.save({...p,fav:!p.fav,updated:Date.now()});break}
+    case 'delBtn':{const p=people.find(x=>x.id===sel);if(b.dataset.sure){store.del(p.id);sel=null;mode='view';render();toast(`Deleted ${full(p)}`,()=>{store.save(p);sel=p.id;render()})}else{b.dataset.sure=1;b.textContent='Tap again to delete'}break}
+    case 'allChip':case 'favChip':fav=b.id==='favChip';$('allChip').setAttribute('aria-pressed',!fav);$('favChip').setAttribute('aria-pressed',fav);renderList();break;
+  }
+});
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='form')return;e.preventDefault();const f=new FormData(e.target),old=people.find(x=>x.id===sel),now=Date.now();
+  const p={...(old||{}),id:old?old.id:'c'+now.toString(36)+Math.random().toString(36).slice(2,6),created:old?.created||now,updated:now,fav:f.get('fav')==='on'};
+  for(const [k] of FIELDS)p[k]=String(f.get(k)||'').trim();
+  if(!FIELDS.some(([k])=>p[k]))return toast('Fill in at least a name, phone or email.');
+  store.save(p);sel=p.id;mode='view';render();toast(old?'Saved':`Added ${full(p)}`);
+});
+$('q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();renderList()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode==='edit'){mode='view';render()}if(e.key==='/'&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='TEXTAREA'){e.preventDefault();$('q').focus()}});
+render();
+let cfg={};try{cfg=JSON.parse($('cfg').textContent)}catch(e){}
+if(!window.supabase)gate('signin','Could not load. Refresh the page.',true);
+else{
+  sb=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'people-auth'}});
+  sb.auth.onAuthStateChange((ev,session)=>setTimeout(()=>{
+    if(ev==='SIGNED_OUT')return lockOut();
+    if(ev==='INITIAL_SESSION'){if(session)enter(session).catch(e=>gate('signin',why(e),true));else gate('signin')}
+  },0));
+}
+}
+</script>
+</body>
+</html>
