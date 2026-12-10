@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-9m0uBQiBGVFHEi19jXux4yH8DaQyMqQNt2ZuJVEFZr8=' 'sha256-pZuL8+GSz7lr05DzjoKG1m23QwyYEuVbC5IPNbBsWf4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://ylmqvrefuphrbldrslvi.supabase.co wss://ylmqvrefuphrbldrslvi.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-9m0uBQiBGVFHEi19jXux4yH8DaQyMqQNt2ZuJVEFZr8=' 'sha256-69vQQxXnuhu5523ONnrtzPqhGfWBSZsh1kzmTPuqZvE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://ylmqvrefuphrbldrslvi.supabase.co wss://ylmqvrefuphrbldrslvi.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>People</title>
@@ -88,7 +88,7 @@ textarea{min-height:96px;resize:vertical}
 <header class="top"><div class="in"><h1>Contacts<small id="sub">Loading your address book…</small></h1><button class="btn" id="addBtn">+ New contact</button><button class="ghost" id="outBtn">Sign out</button></div></header>
 <div class="gate" id="gate"><form id="gForm" novalidate>
   <h2>People</h2><p id="gMsg" role="alert">Sign in with your Money Thing account.</p>
-  <label id="lUser">Email<input id="gUser" type="email" autocomplete="username"></label>
+  <label id="lUser">Username<input id="gUser" type="text" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
   <label id="lPass">Password<input id="gPass" type="password" autocomplete="current-password"></label>
   <label id="lCode" hidden>6-digit code from your authenticator app<input id="gCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
   <button class="btn" id="gBtn">Sign in</button>
@@ -168,7 +168,7 @@ const cloud={
 async function pull(){const{data,error}=await sb.from('contacts').select('data');if(error)throw error;people=data.map(r=>r.data);store=cloud;render()}
 const gmsg=(t,bad)=>{$('gMsg').textContent=t;$('gMsg').className=bad?'err':''};
 function gate(step,msg,bad){$('gate').hidden=!step;if(!step)return;$('lUser').hidden=$('lPass').hidden=step!=='signin';$('lCode').hidden=step!=='mfa';$('gBtn').textContent=step==='mfa'?'Verify':'Sign in';gate.step=step;gmsg(msg||(step==='mfa'?'Enter the 6-digit code from your authenticator app.':'Sign in with your Money Thing account.'),bad);(step==='mfa'?$('gCode'):$('gUser')).focus()}
-const why=e=>{const c=(e&&e.code)||'';if(c==='invalid_credentials')return'That email or password is wrong.';if(c==='email_not_confirmed')return'Confirm your email first, using the link we sent.';if(e&&e.status===429)return'Too many tries. Wait a few minutes.';if(/mfa|totp|code/.test(c))return'That code did not work. Use the newest one.';return'Something went wrong. Check your connection and try again.'};
+const why=e=>{const c=(e&&e.code)||'';if(c==='invalid_credentials')return'Username or password is incorrect.';if(c==='rate_limited')return'Too many tries. Wait a few minutes.';if(c==='email_not_confirmed')return'Confirm your email first, using the link we sent.';if(e&&e.status===429)return'Too many tries. Wait a few minutes.';if(/mfa|totp|code/.test(c))return'That code did not work. Use the newest one.';return'Something went wrong. Check your connection and try again.'};
 async function enter(session){
   uid=session.user.id;
   const{data:a}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -179,8 +179,13 @@ $('gForm').addEventListener('submit',async e=>{e.preventDefault();e.stopPropagat
   try{
     if(gate.step==='mfa'){const code=$('gCode').value.replace(/\s/g,'');if(!/^\d{6}$/.test(code))return gmsg('Enter the 6 digits from your app.',true);
       const{data:f}=await sb.auth.mfa.listFactors();const fac=f&&f.totp&&f.totp[0];const{error}=await sb.auth.mfa.challengeAndVerify({factorId:fac&&fac.id,code});if(error)throw error;$('gCode').value='';await pull();gate(null)}
-    else{const email=$('gUser').value.trim(),password=$('gPass').value;if(!email||!password)return gmsg('Enter your email and password.',true);
-      gmsg('One moment…');const{data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;$('gPass').value='';await enter(data.session)}
+    else{const name=$('gUser').value.trim().toLowerCase(),password=$('gPass').value;if(!name||!password)return gmsg('Enter your username and password.',true);
+      gmsg('One moment…');let r;
+      if(name.includes('@'))r=await sb.auth.signInWithPassword({email:name,password});
+      else{const f=await sb.functions.invoke('plaid',{body:{action:'login',username:name,password}});  // shared username login (Money Thing's function)
+        if(f.error){let c='network';try{c=(await f.error.context.json()).error||c}catch(x){}throw{code:c}}
+        r=await sb.auth.setSession(f.data)}
+      if(r.error)throw r.error;$('gPass').value='';await enter(r.data.session)}
   }catch(err){gmsg(why(err),true)}finally{b.disabled=false}
 });
 function lockOut(){uid=null;store=null;people=[];sel=null;mode='view';render();gate('signin')}
