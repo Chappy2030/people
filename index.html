@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-9m0uBQiBGVFHEi19jXux4yH8DaQyMqQNt2ZuJVEFZr8=' 'sha256-69vQQxXnuhu5523ONnrtzPqhGfWBSZsh1kzmTPuqZvE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://ylmqvrefuphrbldrslvi.supabase.co wss://ylmqvrefuphrbldrslvi.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-9m0uBQiBGVFHEi19jXux4yH8DaQyMqQNt2ZuJVEFZr8=' 'sha256-MrqnzTymwHrrv44TLv1cS3H3+wNrK+TIbg9EMO+qaO8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://ylmqvrefuphrbldrslvi.supabase.co wss://ylmqvrefuphrbldrslvi.supabase.co; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>People</title>
@@ -107,6 +107,7 @@ textarea{min-height:96px;resize:vertical}
 </main>
 <script data-k type="application/json" id="cfg">{"url":"https://ylmqvrefuphrbldrslvi.supabase.co","key":"sb_publishable_1vrWWfnBt5fKZrKxgurGUQ_jmiFSnhI"}</script>
 <script src="vendor/supabase-2.119.2.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ"></script>
+<script src="sso.js"></script>
 <script data-k>
 {
 const $=id=>document.getElementById(id);
@@ -220,7 +221,7 @@ render();
 let cfg={};try{cfg=JSON.parse($('cfg').textContent)}catch(e){}
 if(!window.supabase)gate('signin','Could not load. Refresh the page.',true);
 else{
-  sb=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'people-auth'}});
+  sb=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'chappy-auth',storage:window.chappySSO}});
   sb.auth.onAuthStateChange((ev,session)=>setTimeout(()=>{
     if(ev==='SIGNED_OUT')return lockOut();
     if(ev==='INITIAL_SESSION'){if(session)enter(session).catch(e=>gate('signin',why(e),true));else gate('signin')}
